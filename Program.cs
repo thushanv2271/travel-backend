@@ -110,13 +110,16 @@ app.MapControllers();
 
 if (app.Environment.IsDevelopment())
 {
-    var address = app.Urls.FirstOrDefault() ?? "http://localhost:5086";
-    var swaggerUrl = $"{address}/swagger";
-    Task.Run(async () =>
+    var configuredUrls = builder.Configuration["Urls"];
+    if (configuredUrls is not null)
     {
-        await Task.Delay(1500);
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(swaggerUrl) { UseShellExecute = true });
-    });
+        var swaggerUrl = $"{configuredUrls.Split(';')[0]}/swagger";
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2000);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(swaggerUrl) { UseShellExecute = true });
+        });
+    }
 }
 
 await app.RunAsync();
