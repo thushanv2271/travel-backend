@@ -108,4 +108,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+if (app.Environment.IsDevelopment())
+{
+    var address = app.Urls.FirstOrDefault() ?? "http://localhost:5086";
+    var swaggerUrl = $"{address}/swagger";
+    Task.Run(async () =>
+    {
+        await Task.Delay(1500);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(swaggerUrl) { UseShellExecute = true });
+    });
+}
+
 await app.RunAsync();
