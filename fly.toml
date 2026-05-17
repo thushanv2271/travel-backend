@@ -1,5 +1,10 @@
-app = 'tapro-travels-api'
-primary_region = 'sin'
+# fly.toml app configuration file generated for travel-backend-9afccw on 2026-05-17T13:45:48Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'travel-backend-9afccw'
+primary_region = 'ams'
 
 [build]
 
@@ -12,17 +17,18 @@ primary_region = 'sin'
 
   [http_service.concurrency]
     type = 'requests'
-    soft_limit = 200
     hard_limit = 250
+    soft_limit = 200
 
-[[http_service.checks]]
-  grace_period = '10s'
-  interval = '30s'
-  method = 'GET'
-  path = '/health'
-  timeout = '5s'
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/health'
 
 [[vm]]
   memory = '256mb'
   cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 256
