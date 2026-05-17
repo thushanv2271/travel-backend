@@ -9,12 +9,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDbSettings"));
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection("GoogleSettings"));
 
 builder.Services.AddSingleton<PackageService>();
 builder.Services.AddSingleton<DestinationService>();
 builder.Services.AddSingleton<BookingService>();
 builder.Services.AddSingleton<InquiryService>();
 builder.Services.AddSingleton<AdminUserService>();
+builder.Services.AddSingleton<UserService>();
 
 var jwtSection = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSection["SecretKey"] ?? throw new InvalidOperationException("JwtSettings:SecretKey is required");
@@ -47,7 +49,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "REST API for TaproTravels travel booking platform"
     });
 
-    // JWT Bearer auth in Swagger UI
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -55,7 +56,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "Bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Enter your JWT token. Example: eyJhbGci..."
+        Description = "Enter your JWT token here"
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -70,14 +71,14 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var corsOrigins = (builder.Configuration["CorsOrigins"]
+    ?? "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:4173,http://127.0.0.1:5173")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
-        policy.WithOrigins(
-            "http://localhost:5173", "http://localhost:5174",
-            "http://localhost:5175", "http://localhost:4173",
-            "http://127.0.0.1:5173"
-        )
+        policy.WithOrigins(corsOrigins)
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials()
@@ -94,32 +95,33 @@ using (var scope = app.Services.CreateScope())
 
 app.UseCors("FrontendPolicy");
 
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "TaproTravels API v1");
+    options.RoutePrefix = "swagger";
+});
+
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
+    var appUrl = app.Configuration["urls"]?.Split(';')[0]
+        ?? app.Configuration["Urls"]?.Split(';')[0]
+        ?? app.Configuration["ASPNETCORE_URLS"]?.Split(';')[0];
+
+    if (appUrl is not null)
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "TaproTravels API v1");
-        options.RoutePrefix = "swagger";
-    });
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2000);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"{appUrl}/swagger") { UseShellExecute = true });
+        });
+    }
 }
+
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
-if (app.Environment.IsDevelopment())
-{
-    var configuredUrls = builder.Configuration["Urls"];
-    if (configuredUrls is not null)
-    {
-        var swaggerUrl = $"{configuredUrls.Split(';')[0]}/swagger";
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(2000);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(swaggerUrl) { UseShellExecute = true });
-        });
-    }
-}
 
 await app.RunAsync();

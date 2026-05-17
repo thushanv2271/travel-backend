@@ -1,10 +1,6 @@
-## .NET
 bin/
 obj/
-*.user
-*.suo
 .vs/
-*.log
-
-## Environment
+*.user
 appsettings.Development.json
+appsettings.*.json

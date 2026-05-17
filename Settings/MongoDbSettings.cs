@@ -9,4 +9,5 @@ public class MongoDbSettings
     public string BookingsCollection { get; set; } = "bookings";
     public string InquiriesCollection { get; set; } = "inquiries";
     public string AdminUsersCollection { get; set; } = "admin_users";
+    public string UsersCollection { get; set; } = "users";
 }
